@@ -1,10 +1,10 @@
 schema = 1
-id = "rust-vue-bridges"
-name = "Rust + Vue bridges"
-description = "A web app of small Rust services (axum, tokio, SQLite through sqlx) that run as ONE process by default, connected by in-process bridges, so the whole backend takes about 11 MB of memory, and split back into separate microservices over HTTP with BRIDGES=off or SEPARATE_SERVICES, without any code change. A modular Vue 3 single-page app (Vite, Pinia, Vue Router, vue-i18n in English and Russian, Tailwind CSS 4) in a liquid glass design with light and dark themes. A shared core crate gives every service config from .env, a service registry, migrations, JSON errors, encryption of secrets, ctx.call for service-to-service calls and a one-line bootstrap; a Notes service and web module show every layer, and optional accounts add registration, cookie sessions, personal API keys and route guards. Choose it for products that start as a modular monolith and may grow into microservices later, with secure defaults (security headers and CSP at the edge, an SSRF-safe outbound client, owner-scoped data; with accounts a CSRF origin check and sign-in throttling) and a zero-warning quality gate (clippy, rustfmt, ESLint, Prettier, vue-tsc, cargo test, Vitest, walls, secbase)."
+id = "rust-vue-bridges-algobase"
+name = "Rust + Vue (bridges) with algobase client"
+description = "A Rust + Vue bridges web app built to plug into algobase, the owner's provider of recommendations and search. Small Rust services (axum, tokio, SQLite through sqlx) run as ONE process by default, connected by in-process bridges, and split back into separate microservices with BRIDGES=off or SEPARATE_SERVICES without code changes; a modular Vue 3 single-page app (Vite, Pinia, Vue Router, vue-i18n in English and Russian, Tailwind CSS 4) in a liquid glass design; a Notes example, optional accounts with cookie sessions and personal API keys. On top of that, the algobase-client crate (catalog items, events, recommend, search, fit, model status, answer warnings) configured by ALGOBASE_URL, ALGOBASE_API_KEY and ALGOBASE_PROJECT, and docs/algobase.md that tells agents how to shape the project's tables and events for the provider from day one. Choose it for catalogs, shops, media and content apps whose ranking comes from algobase; same secure defaults and zero-warning quality gate as Rust + Vue bridges."
 category = "web"
 languages = ["rust", "node"]
-tags = ["fullstack", "bridges", "modular-monolith", "microservices", "rust", "axum", "sqlite", "vue", "spa", "tailwind", "i18n"]
+tags = ["fullstack", "bridges", "modular-monolith", "microservices", "rust", "axum", "sqlite", "vue", "spa", "tailwind", "i18n", "algobase", "recommendations", "search"]
 stack = [
   "Rust 2024 (1.94+)",
   "axum 0.8",
@@ -19,8 +19,9 @@ stack = [
   "TypeScript 5.9",
   "Vitest 5",
   "Node.js 24+",
+  "algobase-client",
 ]
-forked_from = { id = "rust-vue-microservices", version = "1.0.0" }
+forked_from = { id = "rust-vue-bridges", version = "1.2.0" }
 
 [requirements]
 cargo = ">=1.94"
@@ -72,7 +73,8 @@ run = "cargo fetch --locked"
 label = "Accounts"
 description = "Identity service: registration (the first user is admin), cookie sessions, personal API keys, admin user list; sign-in, profile, API key and administration pages with route guards."
 default = true
-# Alternatives of shared files (crates/core/src/lib.rs, caller.rs, Cargo.lock) use `@auth=on|off`.
+# Alternatives of shared files (crates/core/src/lib.rs, caller.rs, Cargo.toml, Cargo.lock) use `@auth=on|off`;
+# regenerate both Cargo.lock files with `node scripts/cargo-lockfiles.mjs`.
 files = [
   "app/src/tests/journey.rs",
   "crates/core/src/auth",
@@ -205,7 +207,8 @@ message = "The whole backend runs as one process (BRIDGES=on) plus the Vite dev 
 ecosystem = "npm"
 
 [translations.ru]
-"Rust + Vue bridges" = "Rust + Vue: мосты"
+"Rust + Vue (bridges) with algobase client" = "Rust + Vue (мосты) с клиентом algobase"
+"A Rust + Vue bridges web app built to plug into algobase, the owner's provider of recommendations and search. Small Rust services (axum, tokio, SQLite through sqlx) run as ONE process by default, connected by in-process bridges, and split back into separate microservices with BRIDGES=off or SEPARATE_SERVICES without code changes; a modular Vue 3 single-page app (Vite, Pinia, Vue Router, vue-i18n in English and Russian, Tailwind CSS 4) in a liquid glass design; a Notes example, optional accounts with cookie sessions and personal API keys. On top of that, the algobase-client crate (catalog items, events, recommend, search, fit, model status, answer warnings) configured by ALGOBASE_URL, ALGOBASE_API_KEY and ALGOBASE_PROJECT, and docs/algobase.md that tells agents how to shape the project's tables and events for the provider from day one. Choose it for catalogs, shops, media and content apps whose ranking comes from algobase; same secure defaults and zero-warning quality gate as Rust + Vue bridges." = "Веб-приложение Rust + Vue на мостах, изначально готовое к подключению algobase — провайдера рекомендаций и поиска владельца. Небольшие сервисы на Rust (axum, tokio, SQLite через sqlx) по умолчанию работают одним процессом и связаны внутрипроцессными мостами, а с BRIDGES=off или SEPARATE_SERVICES снова разделяются на микросервисы без изменений в коде; модульное одностраничное приложение на Vue 3 (Vite, Pinia, Vue Router, vue-i18n на английском и русском, Tailwind CSS 4) в дизайне liquid glass; пример Notes, опциональные аккаунты с cookie-сессиями и личными API-ключами. Сверху — крейт algobase-client (элементы каталога, события, рекомендации, поиск, обучение и статус моделей, предупреждения в ответах) с настройками ALGOBASE_URL, ALGOBASE_API_KEY и ALGOBASE_PROJECT, и docs/algobase.md, где агентам с первого дня объяснено, как готовить таблицы и события проекта для провайдера. Подходит для каталогов, магазинов, медиа и контентных приложений, ранжирование в которых даёт algobase; те же безопасные настройки по умолчанию и проверка качества без предупреждений, что и в Rust + Vue: мосты."
 "Accounts" = "Аккаунты"
 "Dev" = "Dev"
 "Build" = "Сборка"
@@ -229,7 +232,6 @@ ecosystem = "npm"
 "Docker volume" = "Том Docker"
 "Managed by Docker, survives container rebuilds; `docker compose down -v` deletes it." = "Управляется Docker и переживает пересборку контейнеров; `docker compose down -v` удаляет его."
 "Project folder" = "Папка проекта"
-"A web app of small Rust services (axum, tokio, SQLite through sqlx) that run as ONE process by default, connected by in-process bridges, so the whole backend takes about 11 MB of memory, and split back into separate microservices over HTTP with BRIDGES=off or SEPARATE_SERVICES, without any code change. A modular Vue 3 single-page app (Vite, Pinia, Vue Router, vue-i18n in English and Russian, Tailwind CSS 4) in a liquid glass design with light and dark themes. A shared core crate gives every service config from .env, a service registry, migrations, JSON errors, encryption of secrets, ctx.call for service-to-service calls and a one-line bootstrap; a Notes service and web module show every layer, and optional accounts add registration, cookie sessions, personal API keys and route guards. Choose it for products that start as a modular monolith and may grow into microservices later, with secure defaults (security headers and CSP at the edge, an SSRF-safe outbound client, owner-scoped data; with accounts a CSRF origin check and sign-in throttling) and a zero-warning quality gate (clippy, rustfmt, ESLint, Prettier, vue-tsc, cargo test, Vitest, walls, secbase)." = "Веб-приложение из небольших сервисов на Rust (axum, tokio, SQLite через sqlx), которые по умолчанию работают одним процессом и связаны внутрипроцессными мостами, поэтому весь бэкенд занимает около 11 МБ памяти; с BRIDGES=off или SEPARATE_SERVICES они снова разделяются на отдельные микросервисы по HTTP без изменений в коде. Модульное одностраничное приложение на Vue 3 (Vite, Pinia, Vue Router, vue-i18n на английском и русском, Tailwind CSS 4) в дизайне liquid glass со светлой и тёмной темами. Общий core-крейт даёт каждому сервису конфигурацию из .env, реестр сервисов, миграции, JSON-ошибки, шифрование секретов, ctx.call для вызовов между сервисами и запуск одной строкой; сервис и веб-модуль Notes показывают все слои, а опциональные аккаунты добавляют регистрацию, cookie-сессии, личные API-ключи и защиту маршрутов. Подходит для продуктов, которые начинаются как модульный монолит и со временем могут вырасти в микросервисы, с безопасностью по умолчанию (заголовки безопасности и CSP на edge, защищённый от SSRF клиент для исходящих запросов, данные с владельцем; с аккаунтами — проверка Origin против CSRF и замедление входа) и проверкой качества без предупреждений (clippy, rustfmt, ESLint, Prettier, vue-tsc, cargo test, Vitest, walls, secbase)."
 "Identity service: registration (the first user is admin), cookie sessions, personal API keys, admin user list; sign-in, profile, API key and administration pages with route guards." = "Сервис identity: регистрация (первый пользователь — администратор), cookie-сессии, личные API-ключи, список пользователей для администратора; страницы входа, профиля и API-ключей с защитой маршрутов."
 "Everything runs on this Mac with Rust and Node.js." = "Всё работает на этом Mac с Rust и Node.js."
 "Develop locally with Rust and Node.js; build and run the production container (all services and the web app) with Docker Compose." = "Разработка локально с Rust и Node.js; продакшен-контейнер (все сервисы и веб-приложение) собирается и запускается через Docker Compose."

@@ -6,13 +6,13 @@ The same services run as one small process or as separate microservices. It is a
 
 - **Every service is a library.** `services/<name>/src/lib.rs` has `build(ctx)`: its routes and the background work it starts with `tokio::spawn`. Two binaries use it: `services/<name>/src/main.rs` runs that one service (`app_core::service::main("<name>", app_<name>::build)`), `app/src/main.rs` (`app-all`) runs all of them.
 - **Services talk through bridges only.** `ctx.call("notes", request)` (`crates/core/src/bridge.rs`) sends a request to another service. When this process hosts that service, the request goes straight into its router: no socket, no extra memory. Otherwise it goes over HTTP to `Config::service_url` (`<NAME>_URL`, else `BIND_HOST:<NAME>_PORT`). Both ways stream the bodies, and the other side sees the same method, path, query, headers and body. Today the edge is the only caller: it forwards every `/api/*` request and asks every service for its `/health` through `ctx.call`.
-- **`app-all` shares everything it can:** one Tokio runtime with up to 4 workers (`WORKER_THREADS`), one SQLite pool, one HTTP client, migrations applied once. Only the edge opens a port, and `scripts/start.ts` hands over to the binary (`execve`), so no Node stays in memory. In Docker the entrypoint `exec`s it, so it is PID 1.
+- **`app-all` shares everything it can:** one Tokio runtime with up to 4 workers (`WORKER_THREADS`), one SQLite pool, one HTTP client, migrations applied once. Only the edge opens a port, and `scripts/start.ts` hands over to the binary (`execve`), so no Node stays in memory.{% if choices.docker != "none" %} In Docker the entrypoint `exec`s it, so it is PID 1.{% endif %}
 
 `service::host` is the bootstrap of the shared process, `service::main` / `service::run` of a separate one, and `service::assemble` builds services and connects their bridges (the tests use it too). `GET /api/health` tells for each service whether it is `bridged`, that is, in the process of the edge.
 
 ## Switching
 
-Set it in `.env` (or the environment) and restart. `npm run dev`, `npm start` and Docker follow the same rule: `scripts/lib/topology.ts` on the Node side, `Config::separate_services` on the Rust side, and `app-all --plan` (which prints the binaries to run) in `docker/entrypoint.sh`.
+Set it in `.env` (or the environment) and restart. `npm run dev`{% if choices.docker != "none" %}, `npm start` and Docker follow{% else %} and `npm start` follow{% endif %} the same rule: `scripts/lib/topology.ts` on the Node side{% if choices.docker != "none" %}, `Config::separate_services` on the Rust side, and `app-all --plan` (which prints the binaries to run) in `docker/entrypoint.sh`{% else %} and `Config::separate_services` on the Rust side{% endif %}.
 
 | Setting | Processes | Ports |
 | --- | --- | --- |

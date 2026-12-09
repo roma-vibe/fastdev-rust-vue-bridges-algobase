@@ -5,7 +5,9 @@
 Read `SPEC.md` first: it is the product specification. Complete it with the owner before building features, and keep it current.
 {%- endif %}
 
-Then read `docs/architecture.md` (services, ownership, rules), `docs/bridges.md` (one process or microservices), `docs/api.md` (HTTP contract) and `docs/frontend.md` (web modules) before changing anything.
+This project is built to plug into **algobase**, the provider of recommendations and search: ranking never lives here. The project sends its catalog (items) and events to algobase and asks it for ranked ids through `crates/algobase-client`, configured by `ALGOBASE_URL`, `ALGOBASE_API_KEY` and `ALGOBASE_PROJECT` in `.env`. Read `docs/algobase.md` before you design any table of things users browse, buy, watch or read, or of what they do with them.
+
+Then read `docs/architecture.md` (services, ownership, rules), `docs/bridges.md` (one process or microservices), `docs/api.md` (HTTP contract), `docs/frontend.md` (web modules) and `docs/algobase.md` (how data is shaped for recommendations and search) before changing anything.
 
 ## Stack
 
@@ -20,6 +22,7 @@ Then read `docs/architecture.md` (services, ownership, rules), `docs/bridges.md`
 services.json           service registry: names, packages, port keys, URL prefixes routed by the edge
 Cargo.toml              workspace: members crates/* and services/*, shared dependency versions
 crates/core/            app-core: config, registry, db + migrations, ApiError, Caller{% if features.auth %}, auth (+ origin check){% endif %}, crypto, settings, bridges (Ctx::call), outbound (SSRF-safe client), client_ip, service::main/host
+crates/algobase-client/ algobase-client: typed client of the algobase provider (items, events, recommend, search, fit), see docs/algobase.md
 app/                    app-all: every service in one process (the default); tests of the whole app in all three modes
 services/edge/          public entry: forwards /api/* by services.json through the bridges, serves web/dist, /api/health, security headers (headers.rs)
 {%- if features.auth %}
@@ -34,7 +37,7 @@ scripts/                setup.ts (.env), dev.ts (services + Vite), start.ts (rel
 secbase.json            security gate config: profile web-public, ignored paths, allowed findings with reasons
 walls.json              walls settings: ignored paths, allowed findings with reasons
 .walls/rules.json       project walls (data only), see Quality walls
-docs/                   architecture.md, bridges.md, api.md, frontend.md
+docs/                   architecture.md, bridges.md, api.md, frontend.md, algobase.md
 {%- if choices.docker == "run" %}
 Dockerfile, docker-compose.yml, docker/   production image: app-all, every service binary and the web app
 {%- endif %}
@@ -49,6 +52,7 @@ Dockerfile, docker-compose.yml, docker/   production image: app-all, every servi
 - **Errors:** handlers return `ApiResult<Json<T>>`; errors are `ApiError` (`bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `too_many_requests`, `unavailable`, `internal`) and reach the client as `{"error": {"code", "message"}}`. Database errors convert automatically; internal errors are logged and reach the client only as `Internal server error`.
 - **Users:** per-user data is scoped by `app_core::Caller` (`caller.user_id`) in every query.{% if features.auth %} Use `AuthUser` when the handler needs the user's details and `AdminUser` for admin-only routes.{% else %} There is no sign-in yet: every request is the local user `local`; adding accounts only changes `crates/core/src/caller.rs`.{% endif %}
 - **Responses:** camelCase JSON (`#[serde(rename_all = "camelCase")]`), times as Unix ms (`app_core::now_ms()`), ids from `app_core::new_id()` (UUID v7), lists as `{"items": [...]}`.
+- **Data for algobase** (`docs/algobase.md`): recommendations and search come from the algobase provider, never from ranking code here. Shape every table of things users browse, buy, watch or read as algobase items (own primary key as `id`, typed attributes declared in the provider's catalog schema) and record what users do with them as events (`user`, `item`, `kind`, `tsMs`, optional `value`); keep the row → `Item` mapping in one function. Call the provider only through `algobase-client` with `ctx.http`, upsert/remove items when rows change, send events as they happen, and fall back (latest or popular rows) when it is down or not configured.
 - **Web:** page → feature store (Pinia) → feature `api.ts` → `@/shared/api/http.ts` (the only `fetch`). A feature imports only `@/shared/**` and its own files.
 
 ## Security
@@ -101,6 +105,7 @@ The defaults protect a public web app. Never weaken them to make something work:
 - Ports: `EDGE_PORT`, `WEB_PORT` and one `<NAME>_PORT` per service (`services.json` → `portEnv`). With bridges on only the edge port is open.
 - Processes: `BRIDGES` (`on` default, `off`), `SEPARATE_SERVICES` (e.g. `notes`), `WORKER_THREADS` (default up to 4), `<NAME>_URL` for a service on another host (`docs/bridges.md`). The runners and the Dockerfile set the glibc `MALLOC_*` settings.
 - `MASTER_KEY` encrypts secrets at rest (`ctx.crypto`). Never log it, never change it on a running installation.
+- algobase: `ALGOBASE_URL` (the provider, default `http://localhost:8717`), `ALGOBASE_API_KEY` (a personal `sk-…` key of the provider account; secret, never logged), `ALGOBASE_PROJECT` (the project id at the provider). Read them with `AlgobaseConfig::from_lookup(|key| ctx.config.var(key))`.
 - Security: `PUBLIC_URL` (set it to the public address when published: its origin{% if features.auth %} may send cookie-signed writes{% else %} is the app's{% endif %}, https adds HSTS){% if features.auth %}, `ALLOWED_ORIGINS`{% endif %}, `TRUST_PROXY` (client address from `X-Forwarded-For`), `MAX_BODY_BYTES`, `APP_ENV` (default: production for release builds).
 - Add a key: `.env.example` (with a comment) → a field in `Config` or `ctx.config.var("KEY")` → this file / `README.md` when it matters to humans.
 

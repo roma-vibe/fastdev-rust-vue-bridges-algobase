@@ -71,6 +71,9 @@ All settings live in `.env` in the project root, read by every service, the web 
 | `BIND_HOST` | `127.0.0.1` | Interface the services listen on |
 | `PUBLIC_URL` | empty | URL users open{% if features.auth %}; `https://` makes cookies secure{% endif %} |
 | `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug`, `trace` or a `RUST_LOG` filter |
+| `ALGOBASE_URL` | `http://localhost:8717` | The algobase provider (recommendations and search) |
+| `ALGOBASE_API_KEY` | empty | Personal API key (`sk-…`) of the provider account; secret |
+| `ALGOBASE_PROJECT` | empty | Project id at the provider |
 {%- if choices.docker == "run" %}
 | `COMPOSE_PROJECT_NAME` | `{{ project.slug }}` | Docker Compose project name |
 | `DOCKER_DATA` | `{{ env.DOCKER_DATA }}` | Where the container keeps the database: `data` (Docker volume) or `./data` (project folder) |
@@ -80,6 +83,7 @@ All settings live in `.env` in the project root, read by every service, the web 
 
 ```text
 crates/core/     shared library: config, service registry, database, errors, crypto, bridges, bootstrap
+crates/algobase-client/  client of the algobase provider (recommendations and search)
 app/             app-all: every service in one process, and the tests of the whole app
 services/edge/   forwards /api by services.json (through the bridges) + the built web app
 {%- if features.auth %}
@@ -99,3 +103,7 @@ Read `docs/architecture.md` to add a service, a migration or a web module.
 
 The first registered user becomes the administrator. Users sign in with an email and password (a session cookie) or call the API with a personal key: `Authorization: Bearer <key>` (create keys on the API keys page). Administrators can list all users with `GET /api/admin/users` (see `docs/api.md`).
 {%- endif %}
+
+## Recommendations and search (algobase)
+
+Recommendations and search come from algobase, a provider the app calls over HTTP: the app sends its catalog (items with typed attributes) and events (what users do with them), a model is trained at the provider, and the app asks for ranked ids. Create a project and a personal API key in the provider's web app, put `ALGOBASE_URL`, `ALGOBASE_API_KEY` and `ALGOBASE_PROJECT` into `.env`, and read [docs/algobase.md](docs/algobase.md) for how to shape the data, when to refit and how to pick an algorithm. The client is `crates/algobase-client`.

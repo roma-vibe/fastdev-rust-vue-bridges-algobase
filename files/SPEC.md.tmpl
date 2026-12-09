@@ -54,6 +54,25 @@ Existing: edge (public entry, proxy + web app){% if features.auth %}, identity (
 
 <!-- Entities with fields (type, constraints, defaults), relations and the owning service. Each change becomes a SQL migration in migrations/. -->
 
+## Recommendations and search (algobase)
+
+<!--
+This project gets recommendations and search from the algobase provider (docs/algobase.md,
+crates/algobase-client, ALGOBASE_URL / ALGOBASE_API_KEY / ALGOBASE_PROJECT in .env); it never
+ranks by itself. Complete with the owner:
+- Items: which entities are recommended or searched, their attributes with kinds (keyword,
+  keyword_list, number, bool, text) and the searched text fields with weights.
+- Events: the kinds users produce (view, click, purchase, rating, …) and their weights.
+- Where results appear (pages, blocks), the rules (filters, boosts, excludeSeen) and the
+  fallback when the provider is down or not configured.
+- The algorithm per task (from the provider's catalog, GET /api/algorithms) and when models
+  are refitted.
+-->
+
+- **Provider project:** _The algobase project id, and who creates its API key._
+- **Items:** _To be defined._
+- **Events:** _To be defined._
+
 ## API
 
 <!-- Endpoints under /api: method, path, request body, response, error cases; then copy them into docs/api.md. Errors use {"error": {"code", "message"}}. -->
